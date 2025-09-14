@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Catch 'em All — Final</title>
+<style>
+:root{
+--left-width:300px;
+--bag-w:120px;
+--bag-h:120px;
+}
+body{
+margin:0;
+font-family:"Comic Sans MS",cursive,sans-serif;
+background: linear-gradient(to bottom,#a8edea,#fed6e3);
+}
+/* Top bar */
+#topBar{
+height:70px; display:flex; align-items:center; justify-content:space-between;
+padding:10px 18px; background:#fff8e1; border-bottom:3px solid #ff8c00;
+box-shadow:0 2px 6px rgba(0,0,0,0.12);
+}
+#statusPanel{ display:flex; gap:12px; align-items:center; }
+.statusBox{ width:110px; height:52px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px; box-shadow:2px 2px 6px rgba(0,0,0,0.15); }
+#scoreBox{ background:#ffd700; color:#000; }
+#timeBox{ background:#4fc3f7; color:#fff; }
+#gameTitle{ font-size:26px; font-weight:800; color:#ff4500; text-align:center; flex:1; }
+#musicToggle{ font-size:22px; background:none; border:none; cursor:pointer; }
+/* Layout */
+#main{ display:flex; height:calc(100vh - 70px); }
+#leftPanel{
+width:var(--left-width); padding:14px; background:#fffaf0; box-shadow:2px 0 8px rgba(0,0,0,0.12); border-right:4px solid #ff8c00;
+display:flex; flex-direction:column; gap:12px; align-items:center;
+}
+#progressBarContainer{ width:92%; height:18px; background:#eee; border-radius:12px; overflow:hidden; }
+#progressBar{ width:0%; height:100%; background:#76c7c0; transition:width .4s linear; }
+#settings{ width:95%; background:#ffecff; padding:10px; border-radius:12px; text-align:center; box-shadow:1px 1px 6px rgba(0,0,0,0.08); }
+#settings select{ font-size:15px; padding:4px 6px; border-radius:6px; margin-top:6px; }
+#bagLegend{ width:95%; background:#fff8e6; padding:10px; border-radius:10px; box-shadow:1px 1px 6px rgba(0,0,0,0.06); font-size:15px; }
+#startBtn{ margin-top:6px; padding:12px 18px; font-weight:800; font-size:16px; border-radius:12px; border:none; background:#ff6666; color:#fff; cursor:pointer; box-shadow:0 3px 8px rgba(0,0,0,0.12); }
+#startBtn:disabled{ background:#ccc; cursor:not-allowed; }
+#gameArea {
+  flex:1;
+  position:relative;
+  overflow:hidden;
+  background:#fff;
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.06);
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-evenly;
+  padding-bottom:12px;
+}
+.item{
+position:absolute; width:80px; height:80px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+font-size:44px; cursor:grab; user-select:none; touch-action:none; background:#fff; box-shadow:2px 6px 12px rgba(0,0,0,0.12);
+}
+.bag{
+position:absolute; width:var(--bag-w); height:var(--bag-h);
+border-radius:12px; border:3px solid #333; background:#fff7df;
+display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+box-shadow:2px 4px 10px rgba(0,0,0,0.12);
+overflow:hidden; transition:transform .12s ease;
+}
+.bag .emoji{ font-size:44px; line-height:1; }
+.bag .label{ font-size:14px; text-align:center; }
+/* highlight while dragging (not the flash) */
+.bag.over { transform:scale(1.06); }
+/* controlled flash animations (green/red) */
+.bag.flash-correct{ animation:flashGreen .65s ease forwards; }
+.bag.flash-wrong{ animation:flashRed .65s ease forwards; }
+@keyframes flashGreen{
+0%{ background:#fff7df; }
+20%{ background:#a0e7a0; }
+100%{ background:#fff7df; }
+}
+@keyframes flashRed{
+0%{ background:#fff7df; }
+20%{ background:#ffb3b3; }
+100%{ background:#fff7df; }
+}
+/* end modal & report */
+#modalOverlay{ position:fixed; inset:0; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; z-index:50; }
+#reportCard{ width:92%; max-width:980px; max-height:86vh; overflow:auto; background:#fff; border-radius:14px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,0.25); font-size:15px; }
+#reportCard h2{ margin:6px 0 12px; }
+.report-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
+table{ width:100%; border-collapse:collapse; font-size:14px; }
+table th, table td{ border:1px solid #eee; padding:6px 8px; text-align:center; }
+.medal{
+  width:64px; height:64px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  margin-right:10px; vertical-align:middle;
+  font-size:28px; color:#fff;
+  box-shadow:0 4px 10px rgba(0,0,0,0.12);
+}
+.medal.gold{ background:linear-gradient(180deg,#ffd54f,#ffb300); }
+.medal.silver{ background:linear-gradient(180deg,#e0e0e0,#9e9e9e); }
+.medal.bronze{ background:linear-gradient(180deg,#d7a884,#a0652a); }
+/* responsive */
+@media (max-width:880px){ #topBar{ flex-wrap:wrap; gap:6px; height:auto; padding:12px; } #main{ flex-direction:column; height:calc(100vh - 140px); } #leftPanel{ width:100%; display:flex; flex-direction:row; gap:8px; padding:8px; align-items:center; justify-content:space-around; } #gameArea{ height:calc(100vh - 220px);} .report-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<!-- Top bar -->
+<div id="topBar">
+<div id="statusPanel">
+<div id="scoreBox" class="statusBox">0</div>
+<div id="timeBox" class="statusBox">0</div>
+</div>
+<div id="gameTitle">🎯 Catch 'em All</div>
+<button id="musicToggle" title="Toggle music">🎵</button>
+</div>
+<!-- Main -->
+<div id="main">
+<aside id="leftPanel">
+<div id="progressBarContainer"><div id="progressBar"></div></div>
+<div id="settings">
+<div style="font-weight:700;">Settings</div>
+<div style="margin-top:8px;">
+<label>Item Interval (sec)</label><br>
+<select id="itemIntervalSelect"><option>3</option><option selected>5</option><option>7</option></select>
+</div>
+<div style="margin-top:8px;">
+<label>Game Time (sec)</label><br>
+<select id="gameTimeSelect"><option value="30">30</option><option value="60" selected>60</option><option value="90">90</option></select>
+</div>
+</div>
+<div id="bagLegend">
+<div style="font-weight:800; margin-bottom:6px">Item → Bag</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<div>🍎,🍌 → Fruit Basket</div>
+<div>👕,👖 → Wardrobe</div>
+<div>🧸 → Toy Shelf</div>
+<div>🍫 → Chocolate Box</div>
+<div>🍦 → Fridge</div>
+</div>
+</div>
+<button id="startBtn">Start Game</button>
+</aside>
+<section id="gameArea">
+<!-- Bags -->
+<div class="bag" data-type="fruit" style="bottom:12px; left:6%;">
+<div class="emoji">🍎</div><div class="label">Fruit Basket</div>
+</div>
+<div class="bag" data-type="clothes" style="bottom:12px; left:26%;">
+<div class="emoji">👕</div><div class="label">Wardrobe</div>
+</div>
+<div class="bag" data-type="toy" style="bottom:12px; left:46%;">
+<div class="emoji">🧸</div><div class="label">Toy Shelf</div>
+</div>
+<div class="bag" data-type="chocolate" style="bottom:12px; left:66%;">
+<div class="emoji">🍫</div><div class="label">Chocolate Box</div>
+</div>
+<div class="bag" data-type="icecream" style="bottom:12px; left:86%; ">
+<div class="emoji">🍦</div><div class="label">Fridge</div>
+</div>
+</section>
+</div>
+<!-- Report modal -->
+<div id="modalOverlay" style="display:none;">
+<div id="reportCard">
+<h2>Game Report</h2>
+<div id="summaryRow" style="display:flex; gap:12px; align-items:center; justify-content:space-between;">
+<div>
+<div id="summaryTotals" style="font-size:15px;"></div>
+<div id="parentInsight" style="margin-top:8px; color:#333; font-weight:700;"></div>
+</div>
+<div id="medalBox" style="text-align:right;"></div>
+</div>
+<div class="report-grid" style="margin-top:14px;">
+<div>
+<h3>Category Breakdown</h3>
+<table id="categoryTable">
+<thead><tr><th>Category</th><th>Correct</th><th>Wrong</th><th>Missed</th><th>Accuracy</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div>
+<h3>Item Breakdown</h3>
+<table id="itemTable">
+<thead><tr><th>Item</th><th>Correct</th><th>Wrong</th><th>Missed</th><th>Accuracy</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<div style="margin-top:12px; text-align:right;">
+<button id="closeReportBtn" style="padding:10px 18px; border-radius:10px; background:#4fc3f7; border:none; color:#fff; cursor:pointer;">Close</button>
+</div>
+</div>
+</div>
+<script>
+/* ===== DATA & STATE ===== */
+const categories = {
+fruit: { name: 'Fruits', emojis:['🍎','🍌'] },
+clothes: { name: 'Clothes', emojis:['👕','👖'] },
+toy: { name: 'Toys', emojis:['🧸'] },
+chocolate: { name: 'Chocolate', emojis:['🍫'] },
+icecream: { name: 'Ice Cream', emojis:['🍦'] }
+};
+const items = [
+{ emoji:'🍎', type:'fruit' }, { emoji:'🍌', type:'fruit' },
+{ emoji:'👕', type:'clothes' }, { emoji:'👖', type:'clothes' },
+{ emoji:'🧸', type:'toy' }, { emoji:'🍫', type:'chocolate' },
+{ emoji:'🍦', type:'icecream' }
+];
+let correctCount = 0, wrongCount = 0, missedCount = 0;
+let fallingItems = [];
+let spawnIntervalId = null, timerIntervalId = null;
+let gameActive = false;
+let elapsed = 0;
+/* stats */
+const stats = { byCategory: {}, byItem: {} };
+for(const k in categories){
+  stats.byCategory[k] = { correct:0, wrong:0, missed:0 };
+  categories[k].emojis.forEach(e=>{
+    stats.byItem[e] = { correct:0, wrong:0, missed:0 };
+  });
+}
+/* DOM refs */
+const gameArea = document.getElementById('gameArea');
+const scoreBox = document.getElementById('scoreBox');
+const timeBox = document.getElementById('timeBox');
+const startBtn = document.getElementById('startBtn');
+const itemIntervalSelect = document.getElementById('itemIntervalSelect');
+const gameTimeSelect = document.getElementById('gameTimeSelect');
+const progressBar = document.getElementById('progressBar');
+const musicToggle = document.getElementById('musicToggle');
+const bags = Array.from(document.querySelectorAll('.bag'));
+/* report refs */
+const modalOverlay = document.getElementById('modalOverlay');
+const summaryTotals = document.getElementById('summaryTotals');
+const parentInsight = document.getElementById('parentInsight');
+const medalBox = document.getElementById('medalBox');
+const categoryTableBody = document.querySelector('#categoryTable tbody');
+const itemTableBody = document.querySelector('#itemTable tbody');
+const closeReportBtn = document.getElementById('closeReportBtn');
+/* audio */
+const bgMusic = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+bgMusic.loop = true;
+let musicOn = false;
+const soundCorrect = new Audio('https://www.soundjay.com/button/sounds/button-3.mp3');
+const soundWrong = new Audio('https://www.soundjay.com/button/sounds/button-10.mp3');
+const soundMiss = new Audio('https://www.soundjay.com/button/sounds/button-16.mp3');
+musicToggle.addEventListener('click', () => {
+musicOn = !musicOn;
+if(musicOn){ bgMusic.play().catch(()=>{}); musicToggle.innerText='🎵'; }
+else { bgMusic.pause(); musicToggle.innerText='🔇'; }
+});
+/* utility */
+function bagUnderPoint(x, y){
+for(const bag of bags){
+const r = bag.getBoundingClientRect();
+if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return bag;
+}
+return null;
+}
+function flashBag(bag, type){
+if(bag._flashTimeout) { clearTimeout(bag._flashTimeout); bag._flashTimeout = null; }
+bag.classList.remove('flash-correct','flash-wrong');
+void bag.offsetWidth;
+if(type === 'correct') bag.classList.add('flash-correct');
+else bag.classList.add('flash-wrong');
+bag._flashTimeout = setTimeout(()=>{ bag.classList.remove('flash-correct','flash-wrong'); bag._flashTimeout = null; }, 650);
+}
+function updateScore(){ scoreBox.innerText = correctCount; }
+/* spawn */
+function spawnItem(){
+if(!gameActive) return;
+const data = items[Math.floor(Math.random()*items.length)];
+const el = document.createElement('div');
+el.className = 'item';
+el.innerText = data.emoji;
+el.dataset.type = data.type;
+el.dataset.emoji = data.emoji;
+el._processed = false;
+const fallSecs = 8;
+const distance = Math.max(200, gameArea.clientHeight - 160);
+el._speed = distance / (fallSecs * 60);
+el.style.top = '0px';
+const maxLeft = Math.max(20, gameArea.clientWidth - 100);
+el.style.left = (Math.random() * maxLeft) + 'px';
+gameArea.appendChild(el);
+fallingItems.push(el);
+let dragging = false;
+let offsetX = 0, offsetY = 0;
+let animId = null;
+let removed = false;
+function removeItem(){
+if(removed) return;
+removed = true;
+el._processed = true;
+if(animId) cancelAnimationFrame(animId);
+if(el.parentNode) el.remove();
+const idx = fallingItems.indexOf(el);
+if(idx !== -1) fallingItems.splice(idx,1);
+}
+function fallLoop(){
+if(removed) return;
+if(!dragging){
+const top = parseFloat(el.style.top) || 0;
+const threshold = gameArea.clientHeight - 140;
+if(top >= threshold){
+const type = el.dataset.type;
+const emoji = el.dataset.emoji;
+stats.byCategory[type].missed++;
+stats.byItem[emoji].missed++;
+missedCount++;
+soundMiss.play().catch(()=>{});
+updateScore();
+el._processed = true;
+removeItem();
+return;
+} else {
+el.style.top = (top + el._speed) + 'px';
+}
+}
+animId = requestAnimationFrame(fallLoop);
+el._animId = animId;
+}
+el.addEventListener('pointerdown', (ev) => {
+ev.preventDefault();
+el.setPointerCapture(ev.pointerId);
+dragging = true;
+offsetX = ev.offsetX;
+offsetY = ev.offsetY;
+el.style.cursor = 'grabbing';
+if(animId) cancelAnimationFrame(animId);
+});
+el.addEventListener('pointermove', (ev) => {
+if(!dragging) return;
+const rect = gameArea.getBoundingClientRect();
+let nx = ev.clientX - rect.left - offsetX;
+let ny = ev.clientY - rect.top - offsetY;
+nx = Math.max(0, Math.min(nx, gameArea.clientWidth - 80));
+ny = Math.max(0, Math.min(ny, gameArea.clientHeight - 80));
+el.style.left = nx + 'px';
+el.style.top = ny + 'px';
+const centerX = ev.clientX;
+const centerY = ev.clientY;
+const under = bagUnderPoint(centerX, centerY);
+bags.forEach(b => b.classList.remove('over'));
+if(under) under.classList.add('over');
+});
+el.addEventListener('pointerup', (ev) => {
+if(!dragging) return;
+dragging = false;
+el.releasePointerCapture(ev.pointerId);
+el.style.cursor = 'grab';
+bags.forEach(b => b.classList.remove('over'));
+const under = bagUnderPoint(ev.clientX, ev.clientY);
+if(under){
+const bagType = under.dataset.type;
+const emoji = el.dataset.emoji;
+const type = el.dataset.type;
+if(bagType === type){
+correctCount++;
+stats.byCategory[type].correct++;
+stats.byItem[emoji].correct++;
+soundCorrect.play().catch(()=>{});
+flashBag(under,'correct');
+} else {
+wrongCount++;
+stats.byCategory[bagType].wrong++;
+stats.byItem[emoji].wrong++;
+soundWrong.play().catch(()=>{});
+flashBag(under,'wrong');
+}
+updateScore();
+removeItem();
+} else {
+fallLoop();
+}
+});
+fallLoop();
+}
+/* Game flow */
+function startGame(){
+correctCount=0; wrongCount=0; missedCount=0;
+for(const k in stats.byCategory){ stats.byCategory[k]={correct:0,wrong:0,missed:0}; }
+for(const k in stats.byItem){ stats.byItem[k]={correct:0,wrong:0,missed:0}; }
+fallingItems.forEach(it=>{ try{ it.remove(); }catch(e){} });
+fallingItems=[];
+updateScore();
+elapsed=0;
+const gameTime=parseInt(gameTimeSelect.value);
+timeBox.innerText=gameTime;
+progressBar.style.width='0%';
+gameActive=true;
+startBtn.disabled=true;
+const interval=parseInt(itemIntervalSelect.value)*1000;
+spawnIntervalId=setInterval(spawnItem, interval);
+spawnItem();
+timerIntervalId=setInterval(()=>{
+elapsed++;
+const remain=gameTime - elapsed;
+timeBox.innerText=remain;
+progressBar.style.width=(elapsed/gameTime*100)+'%';
+if(remain<=0){ endGame(); }
+},1000);
+}
+function endGame(){
+gameActive=false;
+clearInterval(spawnIntervalId);
+clearInterval(timerIntervalId);
+/* 🟢 FIXED: Only count items actually at bottom as missed */
+fallingItems.slice().forEach(it=>{
+  if(it._processed) return;
+  const top=parseFloat(it.style.top)||0;
+  const threshold=gameArea.clientHeight - 140;
+  if(top>=threshold){
+    const emoji=it.dataset.emoji;
+    const type=it.dataset.type;
+    stats.byCategory[type].missed++;
+    stats.byItem[emoji].missed++;
+    missedCount++;
+  }
+  try{ it.remove(); }catch(e){}
+});
+fallingItems=[];
+showReport();
+startBtn.disabled=false;
+}
+/* report */
+function showReport(){
+modalOverlay.style.display='flex';
+const total=correctCount+wrongCount+missedCount;
+const acc=total?Math.round(correctCount/total*100):0;
+summaryTotals.innerHTML=`Total: ${total}<br>✅ ${correctCount} | ❌ ${wrongCount} | Missed: ${missedCount}<br>Accuracy: ${acc}%`;
+let insight='';
+if(acc>=90) insight="🌟 Outstanding! Great job!";
+else if(acc>=75) insight="👍 Well done!";
+else if(acc>=50) insight="🙂 Good effort!";
+else insight="💡 Keep practicing!";
+parentInsight.innerText=insight;
+let medalHtml='';
+if(acc>=90) medalHtml='<div class="medal gold">🥇</div>';
+else if(acc>=75) medalHtml='<div class="medal silver">🥈</div>';
+else if(acc>=50) medalHtml='<div class="medal bronze">🥉</div>';
+medalBox.innerHTML=medalHtml;
+categoryTableBody.innerHTML='';
+for(const k in categories){
+const st=stats.byCategory[k];
+const tot=st.correct+st.wrong+st.missed;
+const ac=tot?Math.round(st.correct/tot*100):0;
+const row=`<tr><td>${categories[k].name}</td><td>${st.correct}</td><td>${st.wrong}</td><td>${st.missed}</td><td>${ac}%</td></tr>`;
+categoryTableBody.insertAdjacentHTML('beforeend',row);
+}
+itemTableBody.innerHTML='';
+for(const e in stats.byItem){
+const st=stats.byItem[e];
+const tot=st.correct+st.wrong+st.missed;
+const ac=tot?Math.round(st.correct/tot*100):0;
+const row=`<tr><td>${e}</td><td>${st.correct}</td><td>${st.wrong}</td><td>${st.missed}</td><td>${ac}%</td></tr>`;
+itemTableBody.insertAdjacentHTML('beforeend',row);
+}
+}
+closeReportBtn.addEventListener('click', ()=>{ modalOverlay.style.display='none'; });
+startBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>
+
+
+
